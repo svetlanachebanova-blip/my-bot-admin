@@ -1,29 +1,146 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Админ-панель бота</title>
+    <title>Админ-панель</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        label {
+            font-weight: 500;
+            color: #555;
+            display: block;
+            margin-bottom: 8px;
+        }
+        select, textarea, input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+            font-size: 16px;
+            box-sizing: border-box;
+            margin-bottom: 16px;
+            background: #fafafa;
+            transition: border 0.2s;
+        }
+        select:focus, textarea:focus, input[type="file"]:focus {
+            border-color: #3390ec;
+            outline: none;
+            background: white;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+            color: white;
+        }
+        .btn:active {
+            transform: scale(0.97);
+            opacity: 0.8;
+        }
+        .btn-primary { background: #3390ec; }
+        .btn-success { background: #31b545; }
+        .btn-warning { background: #f5a623; }
+        .btn-danger { background: #e53935; }
+        .btn-import { background: #7b1fa2; }
+        .file-label {
+            background: #6c757d;
+            color: white;
+            padding: 14px;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            display: block;
+            margin-bottom: 16px;
+        }
+        #file-input { display: none; }
+        .hidden { display: none; }
+    </style>
 </head>
 <body>
-    <h3>Управление ботом</h3>
-    <label>Выберите действие:</label>
-    <select id="action">
-        <option value="create_poll">Создать опрос</option>
-        <option value="add_question">Добавить вопросы</option>
-        <option value="set_name">Установить ФИО</option>
-        <option value="export_pptx">Экспорт в PowerPoint</option>
-    </select>
-    <br><br>
-    <textarea id="params" rows="4" cols="50" placeholder="Параметры (например, Вопрос | Вариант1 | Вариант2)"></textarea>
-    <br><br>
-    <button onclick="sendData()">Отправить</button>
+    <div class="container">
+        <h2>Управление ботом</h2>
+        <label>Действие</label>
+        <select id="action">
+            <option value="create_poll">Создать опрос</option>
+            <option value="add_question">Добавить вопросы</option>
+            <option value="set_name">Установить ФИО</option>
+            <option value="export_pptx">Экспорт в PowerPoint</option>
+            <option value="import_excel">Импорт Excel</option>
+        </select>
+        <div id="params-block">
+            <label>Параметры</label>
+            <textarea id="params" rows="3" placeholder="Например: Вопрос | Вариант1 | Вариант2"></textarea>
+        </div>
+        <div id="file-block" class="hidden">
+            <label class="file-label" for="file-input">Выберите Excel файл (.xlsx)</label>
+            <input type="file" id="file-input" accept=".xlsx">
+            <p style="color:#666; font-size:14px;">После выбора файла нажмите кнопку ниже, и бот попросит отправить его в чат.</p>
+        </div>
+        <button class="btn btn-primary" onclick="sendData()">Отправить</button>
+    </div>
 
     <script>
+        const actionSelect = document.getElementById('action');
+        const paramsBlock = document.getElementById('params-block');
+        const fileBlock = document.getElementById('file-block');
+
+        actionSelect.addEventListener('change', () => {
+            if (actionSelect.value === 'import_excel') {
+                paramsBlock.classList.add('hidden');
+                fileBlock.classList.remove('hidden');
+            } else {
+                paramsBlock.classList.remove('hidden');
+                fileBlock.classList.add('hidden');
+            }
+        });
+
         function sendData() {
-            const action = document.getElementById('action').value;
-            const params = document.getElementById('params').value;
-            const data = JSON.stringify({ action: action, params: params });
-            Telegram.WebApp.sendData(data);
+            const action = actionSelect.value;
+            let params = document.getElementById('params').value.trim();
+            if (action === 'import_excel') {
+                // Для импорта Excel отправляем специальный action, а сам файл пришлём в чат
+                Telegram.WebApp.sendData(JSON.stringify({ action: 'import_excel', params: '' }));
+            } else {
+                if (!params) {
+                    alert('Введите параметры');
+                    return;
+                }
+                Telegram.WebApp.sendData(JSON.stringify({ action: action, params: params }));
+            }
         }
     </script>
 </body>
