@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Админ-панель бота</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+    <h3>Управление ботом</h3>
+    <label>Выберите действие:</label>
+    <select id="action">
+        <option value="create_poll">Создать опрос</option>
+        <option value="add_question">Добавить вопросы</option>
+        <option value="set_name">Установить ФИО</option>
+        <option value="export_pptx">Экспорт в PowerPoint</option>
+    </select>
+    <br><br>
+    <textarea id="params" rows="4" cols="50" placeholder="Параметры (например, Вопрос | Вариант1 | Вариант2)"></textarea>
+    <br><br>
+    <button onclick="sendData()">Отправить</button>
+
+    <script>
+        function sendData() {
+            const action = document.getElementById('action').value;
+            const params = document.getElementById('params').value;
+            const data = JSON.stringify({ action: action, params: params });
+            Telegram.WebApp.sendData(data);
+        }
+    </script>
+</body>
+</html>
