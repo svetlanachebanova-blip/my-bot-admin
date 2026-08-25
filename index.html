@@ -6,11 +6,7 @@
     <title>Админ-панель</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
             background: #f0f2f5;
@@ -41,10 +37,7 @@
             margin-bottom: 8px;
             font-size: 15px;
         }
-        select,
-        input[type="text"],
-        input[type="number"],
-        textarea {
+        select, input[type="text"], input[type="number"], textarea {
             width: 100%;
             padding: 12px 14px;
             border-radius: 10px;
@@ -54,9 +47,7 @@
             margin-bottom: 16px;
             transition: border 0.2s, background 0.2s;
         }
-        select:focus,
-        input:focus,
-        textarea:focus {
+        select:focus, input:focus, textarea:focus {
             border-color: #3390ec;
             background: white;
             outline: none;
@@ -73,26 +64,11 @@
             color: white;
             transition: opacity 0.2s, transform 0.1s;
         }
-        .btn:active {
-            transform: scale(0.97);
-            opacity: 0.85;
-        }
-        .hidden {
-            display: none;
-        }
-        .row {
-            display: flex;
-            gap: 12px;
-        }
-        .row > div {
-            flex: 1;
-        }
-        .info-text {
-            color: #666;
-            font-size: 14px;
-            margin-bottom: 16px;
-            line-height: 1.4;
-        }
+        .btn:active { transform: scale(0.97); opacity: 0.85; }
+        .hidden { display: none; }
+        .row { display: flex; gap: 12px; }
+        .row > div { flex: 1; }
+        .info-text { color: #666; font-size: 14px; margin-bottom: 16px; line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -107,6 +83,7 @@
             <option value="import_excel">Импорт Excel</option>
             <option value="export_pptx">Экспорт в PowerPoint</option>
             <option value="send_welcome">Отправить приветствие</option>
+            <option value="manage_admin">Управление админами</option>
         </select>
 
         <!-- Поля для опроса -->
@@ -143,12 +120,12 @@
             </div>
         </div>
 
-        <!-- Блок для импорта Excel (без файла) -->
+        <!-- Блок для импорта Excel -->
         <div id="excel-block" class="hidden">
             <p class="info-text">После нажатия кнопки «Отправить» вам нужно будет прислать файл .xlsx в чат с ботом.</p>
         </div>
 
-        <!-- Блок для экспорта (без параметров) -->
+        <!-- Блок для экспорта -->
         <div id="export-block" class="hidden">
             <p class="info-text">Презентация будет создана и отправлена вам в личные сообщения.</p>
         </div>
@@ -156,6 +133,17 @@
         <!-- Блок для приветствия -->
         <div id="welcome-block" class="hidden">
             <p class="info-text">Приветственное сообщение будет отправлено в группу.</p>
+        </div>
+
+        <!-- Блок управления админами -->
+        <div id="admin-block" class="hidden">
+            <label for="admin-operation">Операция</label>
+            <select id="admin-operation">
+                <option value="add">Добавить админа</option>
+                <option value="remove">Удалить админа</option>
+            </select>
+            <label for="admin-username">Username</label>
+            <input type="text" id="admin-username" placeholder="@username">
         </div>
 
         <button class="btn" onclick="sendData()">Отправить</button>
@@ -169,43 +157,31 @@
         const excelBlock = document.getElementById('excel-block');
         const exportBlock = document.getElementById('export-block');
         const welcomeBlock = document.getElementById('welcome-block');
+        const adminBlock = document.getElementById('admin-block');
 
         function updateVisibility() {
             const action = actionSelect.value;
-
-            // Скрываем все блоки
             pollBlock.classList.add('hidden');
             questionBlock.classList.add('hidden');
             nameBlock.classList.add('hidden');
             excelBlock.classList.add('hidden');
             exportBlock.classList.add('hidden');
             welcomeBlock.classList.add('hidden');
+            adminBlock.classList.add('hidden');
 
-            // Показываем нужный
             switch (action) {
-                case 'create_poll':
-                    pollBlock.classList.remove('hidden');
-                    break;
-                case 'add_question':
-                    questionBlock.classList.remove('hidden');
-                    break;
-                case 'set_name':
-                    nameBlock.classList.remove('hidden');
-                    break;
-                case 'import_excel':
-                    excelBlock.classList.remove('hidden');
-                    break;
-                case 'export_pptx':
-                    exportBlock.classList.remove('hidden');
-                    break;
-                case 'send_welcome':
-                    welcomeBlock.classList.remove('hidden');
-                    break;
+                case 'create_poll': pollBlock.classList.remove('hidden'); break;
+                case 'add_question': questionBlock.classList.remove('hidden'); break;
+                case 'set_name': nameBlock.classList.remove('hidden'); break;
+                case 'import_excel': excelBlock.classList.remove('hidden'); break;
+                case 'export_pptx': exportBlock.classList.remove('hidden'); break;
+                case 'send_welcome': welcomeBlock.classList.remove('hidden'); break;
+                case 'manage_admin': adminBlock.classList.remove('hidden'); break;
             }
         }
 
         actionSelect.addEventListener('change', updateVisibility);
-        updateVisibility(); // инициализация
+        updateVisibility();
 
         function sendData() {
             const action = actionSelect.value;
@@ -213,33 +189,23 @@
 
             if (action === 'create_poll') {
                 const params = document.getElementById('poll-params').value.trim();
-                if (!params) {
-                    alert('Введите вопрос и варианты');
-                    return;
-                }
+                if (!params) { alert('Введите вопрос и варианты'); return; }
                 data.params = params;
             } else if (action === 'add_question') {
                 const count = parseInt(document.getElementById('question-count').value);
                 const username = document.getElementById('question-username').value.trim();
-                if (!username) {
-                    alert('Укажите username');
-                    return;
-                }
-                data.params = JSON.stringify({
-                    delta: count,
-                    username: username.replace('@', '')
-                });
+                if (!username) { alert('Укажите username'); return; }
+                data.params = JSON.stringify({ delta: count, username: username.replace('@', '') });
             } else if (action === 'set_name') {
                 const fullname = document.getElementById('fullname').value.trim();
                 const username = document.getElementById('name-username').value.trim();
-                if (!fullname || !username) {
-                    alert('Заполните ФИО и username');
-                    return;
-                }
-                data.params = JSON.stringify({
-                    full_name: fullname,
-                    username: username.replace('@', '')
-                });
+                if (!fullname || !username) { alert('Заполните ФИО и username'); return; }
+                data.params = JSON.stringify({ full_name: fullname, username: username.replace('@', '') });
+            } else if (action === 'manage_admin') {
+                const operation = document.getElementById('admin-operation').value;
+                const username = document.getElementById('admin-username').value.trim();
+                if (!username) { alert('Укажите username'); return; }
+                data.params = JSON.stringify({ operation: operation, username: username.replace('@', '') });
             } else if (action === 'import_excel' || action === 'export_pptx' || action === 'send_welcome') {
                 data.params = '';
             }
