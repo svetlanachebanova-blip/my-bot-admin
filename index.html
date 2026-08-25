@@ -1,47 +1,65 @@
 <!DOCTYPE html>
-<html>
+<html lang="ru">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Админ-панель</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
             background: #f0f2f5;
-            margin: 0;
-            padding: 20px;
             display: flex;
-            flex-direction: column;
+            justify-content: center;
             align-items: center;
             min-height: 100vh;
+            padding: 20px;
         }
         .container {
             width: 100%;
-            max-width: 400px;
+            max-width: 420px;
             background: white;
-            border-radius: 16px;
+            border-radius: 18px;
             padding: 24px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
         }
         h2 {
             text-align: center;
-            color: #333;
-            margin-bottom: 20px;
+            color: #222;
+            margin-bottom: 24px;
+            font-size: 22px;
         }
         label {
             font-weight: 500;
-            color: #555;
+            color: #444;
             display: block;
             margin-bottom: 8px;
+            font-size: 15px;
         }
-        select, input[type="text"], input[type="number"], textarea {
+        select,
+        input[type="text"],
+        input[type="number"],
+        textarea {
             width: 100%;
-            padding: 12px;
+            padding: 12px 14px;
             border-radius: 10px;
-            border: 1px solid #ddd;
+            border: 1px solid #d0d7de;
             font-size: 16px;
-            box-sizing: border-box;
+            background: #fafbfc;
             margin-bottom: 16px;
-            background: #fafafa;
+            transition: border 0.2s, background 0.2s;
+        }
+        select:focus,
+        input:focus,
+        textarea:focus {
+            border-color: #3390ec;
+            background: white;
+            outline: none;
         }
         .btn {
             width: 100%;
@@ -49,21 +67,39 @@
             border: none;
             border-radius: 12px;
             font-size: 16px;
-            font-weight: 500;
+            font-weight: 600;
             cursor: pointer;
             background: #3390ec;
             color: white;
+            transition: opacity 0.2s, transform 0.1s;
         }
-        .hidden { display: none; }
-        .row { display: flex; gap: 10px; }
-        .row > div { flex: 1; }
-        .info-text { color: #666; font-size: 14px; margin-bottom: 16px; }
+        .btn:active {
+            transform: scale(0.97);
+            opacity: 0.85;
+        }
+        .hidden {
+            display: none;
+        }
+        .row {
+            display: flex;
+            gap: 12px;
+        }
+        .row > div {
+            flex: 1;
+        }
+        .info-text {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 16px;
+            line-height: 1.4;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h2>Управление ботом</h2>
-        <label>Действие</label>
+
+        <label for="action">Действие</label>
         <select id="action">
             <option value="create_poll">Создать опрос</option>
             <option value="add_question">Добавить вопросы</option>
@@ -75,7 +111,7 @@
 
         <!-- Поля для опроса -->
         <div id="poll-block">
-            <label>Вопрос и варианты</label>
+            <label for="poll-params">Вопрос и варианты</label>
             <textarea id="poll-params" rows="3" placeholder="Вопрос | Вариант1 | Вариант2 | ..."></textarea>
         </div>
 
@@ -83,11 +119,11 @@
         <div id="question-block" class="hidden">
             <div class="row">
                 <div>
-                    <label>Количество</label>
+                    <label for="question-count">Количество</label>
                     <input type="number" id="question-count" value="1" min="1">
                 </div>
                 <div>
-                    <label>Username</label>
+                    <label for="question-username">Username</label>
                     <input type="text" id="question-username" placeholder="@username">
                 </div>
             </div>
@@ -97,11 +133,11 @@
         <div id="name-block" class="hidden">
             <div class="row">
                 <div>
-                    <label>Фамилия Имя</label>
+                    <label for="fullname">Фамилия Имя</label>
                     <input type="text" id="fullname" placeholder="Иванов Иван">
                 </div>
                 <div>
-                    <label>Username</label>
+                    <label for="name-username">Username</label>
                     <input type="text" id="name-username" placeholder="@username">
                 </div>
             </div>
@@ -109,7 +145,7 @@
 
         <!-- Блок для импорта Excel (без файла) -->
         <div id="excel-block" class="hidden">
-            <p class="info-text">После нажатия кнопки вам нужно будет отправить файл .xlsx в чат с ботом.</p>
+            <p class="info-text">После нажатия кнопки «Отправить» вам нужно будет прислать файл .xlsx в чат с ботом.</p>
         </div>
 
         <!-- Блок для экспорта (без параметров) -->
@@ -136,6 +172,8 @@
 
         function updateVisibility() {
             const action = actionSelect.value;
+
+            // Скрываем все блоки
             pollBlock.classList.add('hidden');
             questionBlock.classList.add('hidden');
             nameBlock.classList.add('hidden');
@@ -143,27 +181,35 @@
             exportBlock.classList.add('hidden');
             welcomeBlock.classList.add('hidden');
 
-            if (action === 'create_poll') {
-                pollBlock.classList.remove('hidden');
-            } else if (action === 'add_question') {
-                questionBlock.classList.remove('hidden');
-            } else if (action === 'set_name') {
-                nameBlock.classList.remove('hidden');
-            } else if (action === 'import_excel') {
-                excelBlock.classList.remove('hidden');
-            } else if (action === 'export_pptx') {
-                exportBlock.classList.remove('hidden');
-            } else if (action === 'send_welcome') {
-                welcomeBlock.classList.remove('hidden');
+            // Показываем нужный
+            switch (action) {
+                case 'create_poll':
+                    pollBlock.classList.remove('hidden');
+                    break;
+                case 'add_question':
+                    questionBlock.classList.remove('hidden');
+                    break;
+                case 'set_name':
+                    nameBlock.classList.remove('hidden');
+                    break;
+                case 'import_excel':
+                    excelBlock.classList.remove('hidden');
+                    break;
+                case 'export_pptx':
+                    exportBlock.classList.remove('hidden');
+                    break;
+                case 'send_welcome':
+                    welcomeBlock.classList.remove('hidden');
+                    break;
             }
         }
 
         actionSelect.addEventListener('change', updateVisibility);
-        updateVisibility();
+        updateVisibility(); // инициализация
 
         function sendData() {
             const action = actionSelect.value;
-            let data = { action: action };
+            const data = { action: action, params: '' };
 
             if (action === 'create_poll') {
                 const params = document.getElementById('poll-params').value.trim();
@@ -179,7 +225,10 @@
                     alert('Укажите username');
                     return;
                 }
-                data.params = JSON.stringify({ delta: count, username: username.replace('@', '') });
+                data.params = JSON.stringify({
+                    delta: count,
+                    username: username.replace('@', '')
+                });
             } else if (action === 'set_name') {
                 const fullname = document.getElementById('fullname').value.trim();
                 const username = document.getElementById('name-username').value.trim();
@@ -187,7 +236,10 @@
                     alert('Заполните ФИО и username');
                     return;
                 }
-                data.params = JSON.stringify({ full_name: fullname, username: username.replace('@', '') });
+                data.params = JSON.stringify({
+                    full_name: fullname,
+                    username: username.replace('@', '')
+                });
             } else if (action === 'import_excel' || action === 'export_pptx' || action === 'send_welcome') {
                 data.params = '';
             }
