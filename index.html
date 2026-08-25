@@ -33,7 +33,7 @@
             display: block;
             margin-bottom: 8px;
         }
-        select, input[type="text"], input[type="number"], textarea, input[type="file"] {
+        select, input[type="text"], input[type="number"], textarea {
             width: 100%;
             padding: 12px;
             border-radius: 10px;
@@ -65,20 +65,14 @@
             transform: scale(0.97);
             opacity: 0.8;
         }
-        .file-label {
-            background: #6c757d;
-            color: white;
-            padding: 14px;
-            border-radius: 12px;
-            text-align: center;
-            cursor: pointer;
-            display: block;
-            margin-bottom: 16px;
-        }
-        #file-input { display: none; }
         .hidden { display: none; }
         .row { display: flex; gap: 10px; }
         .row > div { flex: 1; }
+        .info-text {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
     </style>
 </head>
 <body>
@@ -127,16 +121,14 @@
             </div>
         </div>
 
-        <!-- Блок для импорта Excel -->
+        <!-- Блок для импорта Excel (без выбора файла) -->
         <div id="excel-block" class="hidden">
-            <label class="file-label" for="file-input">Выберите Excel файл (.xlsx)</label>
-            <input type="file" id="file-input" accept=".xlsx">
-            <p style="color:#666; font-size:14px;">Файл отправится в чат с ботом после нажатия кнопки.</p>
+            <p class="info-text">После нажатия кнопки «Отправить» вам нужно будет прислать файл .xlsx в чат с ботом.</p>
         </div>
 
         <!-- Блок для экспорта (без параметров) -->
         <div id="export-block" class="hidden">
-            <p style="color:#666;">Презентация будет создана и отправлена вам в личные сообщения.</p>
+            <p class="info-text">Презентация будет создана и отправлена вам в личные сообщения.</p>
         </div>
 
         <button class="btn" onclick="sendData()">Отправить</button>
@@ -202,7 +194,6 @@
                 }
                 data.params = JSON.stringify({ full_name: fullname, username: username.replace('@', '') });
             } else if (action === 'import_excel') {
-                // Файл будет отправлен отдельно, а здесь просто сигнал
                 data.params = '';
             } else if (action === 'export_pptx') {
                 data.params = '';
