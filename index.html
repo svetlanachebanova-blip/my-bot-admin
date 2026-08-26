@@ -1,217 +1,62 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админ-панель</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-            background: #f0f2f5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-        }
-        .container {
-            width: 100%;
-            max-width: 420px;
-            background: white;
-            border-radius: 18px;
-            padding: 24px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
-        }
-        h2 {
-            text-align: center;
-            color: #222;
-            margin-bottom: 24px;
-            font-size: 22px;
-        }
-        label {
-            font-weight: 500;
-            color: #444;
-            display: block;
-            margin-bottom: 8px;
-            font-size: 15px;
-        }
-        select, input[type="text"], input[type="number"], textarea {
-            width: 100%;
-            padding: 12px 14px;
-            border-radius: 10px;
-            border: 1px solid #d0d7de;
-            font-size: 16px;
-            background: #fafbfc;
-            margin-bottom: 16px;
-            transition: border 0.2s, background 0.2s;
-        }
-        select:focus, input:focus, textarea:focus {
-            border-color: #3390ec;
-            background: white;
-            outline: none;
-        }
-        .btn {
-            width: 100%;
-            padding: 14px;
-            border: none;
-            border-radius: 12px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            background: #3390ec;
-            color: white;
-            transition: opacity 0.2s, transform 0.1s;
-        }
-        .btn:active { transform: scale(0.97); opacity: 0.85; }
-        .hidden { display: none; }
-        .row { display: flex; gap: 12px; }
-        .row > div { flex: 1; }
-        .info-text { color: #666; font-size: 14px; margin-bottom: 16px; line-height: 1.4; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h2>Управление ботом</h2>
+    elif action == 'manage_admin':
+        try:
+            params_dict = json.loads(params)
+            operation = params_dict.get('operation')
+            username = params_dict.get('username', '').strip().lstrip('@')
+        except:
+            await update.effective_user.send_message("Некорректные параметры.")
+            return
 
-        <label for="action">Действие</label>
-        <select id="action">
-            <option value="create_poll">Создать опрос</option>
-            <option value="add_question">Добавить вопросы</option>
-            <option value="set_name">Установить ФИО</option>
-            <option value="import_excel">Импорт Excel</option>
-            <option value="export_pptx">Экспорт в PowerPoint</option>
-            <option value="send_welcome">Отправить приветствие</option>
-            <option value="manage_admin">Управление админами</option>
-        </select>
+        current_user_id = update.effective_user.id
+        with sqlite3.connect(DB) as conn:
+            row = conn.execute("SELECT 1 FROM admins WHERE user_id = ?", (current_user_id,)).fetchone()
+        if not row:
+            await update.effective_user.send_message("Только главный администратор может управлять администраторами.")
+            return
 
-        <!-- Поля для опроса -->
-        <div id="poll-block">
-            <label for="poll-params">Вопрос и варианты</label>
-            <textarea id="poll-params" rows="3" placeholder="Вопрос | Вариант1 | Вариант2 | ..."></textarea>
-        </div>
+        # Определяем целевой чат для поиска по username (только если операция не add_by_id)
+        if operation != 'add_by_id':
+            if update.effective_chat.type == 'private':
+                chat_id = get_admin_chat(update.effective_user.id)
+                if not chat_id:
+                    await update.effective_user.send_message("Сначала выполните /set_chat в целевой группе.")
+                    return
+                if chat_id > 0:
+                    await update.effective_user.send_message("Целевой чат установлен неверно. Выполните /set_chat в группе, а не в личном чате.")
+                    return
+            else:
+                chat_id = update.effective_chat.id
 
-        <!-- Поля для добавления вопросов -->
-        <div id="question-block" class="hidden">
-            <div class="row">
-                <div>
-                    <label for="question-count">Количество</label>
-                    <input type="number" id="question-count" value="1" min="1">
-                </div>
-                <div>
-                    <label for="question-username">Username</label>
-                    <input type="text" id="question-username" placeholder="@username">
-                </div>
-            </div>
-        </div>
+            try:
+                member = await context.bot.get_chat_member(chat_id, username)
+                user_id = member.user.id
+            except Exception:
+                await update.effective_user.send_message(
+                    "Пользователь не найден в целевой группе. Убедитесь, что он является участником этой группы, "
+                    "и что вы выполнили /set_chat в этой же группе."
+                )
+                return
 
-        <!-- Поля для установки ФИО -->
-        <div id="name-block" class="hidden">
-            <div class="row">
-                <div>
-                    <label for="fullname">Фамилия Имя</label>
-                    <input type="text" id="fullname" placeholder="Иванов Иван">
-                </div>
-                <div>
-                    <label for="name-username">Username</label>
-                    <input type="text" id="name-username" placeholder="@username">
-                </div>
-            </div>
-        </div>
-
-        <!-- Блок для импорта Excel -->
-        <div id="excel-block" class="hidden">
-            <p class="info-text">После нажатия кнопки «Отправить» вам нужно будет прислать файл .xlsx в чат с ботом.</p>
-        </div>
-
-        <!-- Блок для экспорта -->
-        <div id="export-block" class="hidden">
-            <p class="info-text">Презентация будет создана и отправлена вам в личные сообщения.</p>
-        </div>
-
-        <!-- Блок для приветствия -->
-        <div id="welcome-block" class="hidden">
-            <p class="info-text">Приветственное сообщение будет отправлено в группу.</p>
-        </div>
-
-        <!-- Блок управления админами -->
-        <div id="admin-block" class="hidden">
-            <label for="admin-operation">Операция</label>
-            <select id="admin-operation">
-                <option value="add">Добавить админа</option>
-                <option value="remove">Удалить админа</option>
-            </select>
-            <label for="admin-username">Username</label>
-            <input type="text" id="admin-username" placeholder="@username">
-        </div>
-
-        <button class="btn" onclick="sendData()">Отправить</button>
-    </div>
-
-    <script>
-        const actionSelect = document.getElementById('action');
-        const pollBlock = document.getElementById('poll-block');
-        const questionBlock = document.getElementById('question-block');
-        const nameBlock = document.getElementById('name-block');
-        const excelBlock = document.getElementById('excel-block');
-        const exportBlock = document.getElementById('export-block');
-        const welcomeBlock = document.getElementById('welcome-block');
-        const adminBlock = document.getElementById('admin-block');
-
-        function updateVisibility() {
-            const action = actionSelect.value;
-            pollBlock.classList.add('hidden');
-            questionBlock.classList.add('hidden');
-            nameBlock.classList.add('hidden');
-            excelBlock.classList.add('hidden');
-            exportBlock.classList.add('hidden');
-            welcomeBlock.classList.add('hidden');
-            adminBlock.classList.add('hidden');
-
-            switch (action) {
-                case 'create_poll': pollBlock.classList.remove('hidden'); break;
-                case 'add_question': questionBlock.classList.remove('hidden'); break;
-                case 'set_name': nameBlock.classList.remove('hidden'); break;
-                case 'import_excel': excelBlock.classList.remove('hidden'); break;
-                case 'export_pptx': exportBlock.classList.remove('hidden'); break;
-                case 'send_welcome': welcomeBlock.classList.remove('hidden'); break;
-                case 'manage_admin': adminBlock.classList.remove('hidden'); break;
-            }
-        }
-
-        actionSelect.addEventListener('change', updateVisibility);
-        updateVisibility();
-
-        function sendData() {
-            const action = actionSelect.value;
-            const data = { action: action, params: '' };
-
-            if (action === 'create_poll') {
-                const params = document.getElementById('poll-params').value.trim();
-                if (!params) { alert('Введите вопрос и варианты'); return; }
-                data.params = params;
-            } else if (action === 'add_question') {
-                const count = parseInt(document.getElementById('question-count').value);
-                const username = document.getElementById('question-username').value.trim();
-                if (!username) { alert('Укажите username'); return; }
-                data.params = JSON.stringify({ delta: count, username: username.replace('@', '') });
-            } else if (action === 'set_name') {
-                const fullname = document.getElementById('fullname').value.trim();
-                const username = document.getElementById('name-username').value.trim();
-                if (!fullname || !username) { alert('Заполните ФИО и username'); return; }
-                data.params = JSON.stringify({ full_name: fullname, username: username.replace('@', '') });
-            } else if (action === 'manage_admin') {
-                const operation = document.getElementById('admin-operation').value;
-                const username = document.getElementById('admin-username').value.trim();
-                if (!username) { alert('Укажите username'); return; }
-                data.params = JSON.stringify({ operation: operation, username: username.replace('@', '') });
-            } else if (action === 'import_excel' || action === 'export_pptx' || action === 'send_welcome') {
-                data.params = '';
-            }
-
-            Telegram.WebApp.sendData(JSON.stringify(data));
-        }
-    </script>
-</body>
-</html>
+        if operation == 'add':
+            with sqlite3.connect(DB) as conn:
+                conn.execute("INSERT OR IGNORE INTO admins (user_id) VALUES (?)", (user_id,))
+            await update.effective_user.send_message(f"✅ Пользователь {username} добавлен в администраторы.")
+        elif operation == 'add_by_id':
+            try:
+                admin_id = int(params_dict.get('id'))
+            except (ValueError, TypeError):
+                await update.effective_user.send_message("Некорректный ID.")
+                return
+            with sqlite3.connect(DB) as conn:
+                conn.execute("INSERT OR IGNORE INTO admins (user_id) VALUES (?)", (admin_id,))
+            await update.effective_user.send_message(f"✅ Пользователь с ID {admin_id} добавлен в администраторы.")
+        elif operation == 'remove':
+            with sqlite3.connect(DB) as conn:
+                count = conn.execute("SELECT COUNT(*) FROM admins").fetchone()[0]
+                if count <= 1:
+                    await update.effective_user.send_message("Нельзя удалить последнего администратора.")
+                    return
+                conn.execute("DELETE FROM admins WHERE user_id = ?", (user_id,))
+            await update.effective_user.send_message(f"✅ Пользователь {username} удалён из администраторов.")
+        else:
+            await update.effective_user.send_message("Неизвестная операция.")
