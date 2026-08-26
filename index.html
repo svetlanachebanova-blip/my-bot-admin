@@ -100,8 +100,8 @@
                     <input type="number" id="question-count" value="1" min="1">
                 </div>
                 <div>
-                    <label for="question-username">Username</label>
-                    <input type="text" id="question-username" placeholder="@username">
+                    <label for="question-user-id">ID пользователя</label>
+                    <input type="number" id="question-user-id" placeholder="123456789">
                 </div>
             </div>
         </div>
@@ -114,8 +114,8 @@
                     <input type="text" id="fullname" placeholder="Иванов Иван">
                 </div>
                 <div>
-                    <label for="name-username">Username</label>
-                    <input type="text" id="name-username" placeholder="@username">
+                    <label for="name-user-id">ID пользователя</label>
+                    <input type="number" id="name-user-id" placeholder="123456789">
                 </div>
             </div>
         </div>
@@ -139,18 +139,11 @@
         <div id="admin-block" class="hidden">
             <label for="admin-operation">Операция</label>
             <select id="admin-operation">
-                <option value="add">Добавить по username</option>
-                <option value="add_by_id">Добавить по ID</option>
-                <option value="remove">Удалить по username</option>
+                <option value="add">Добавить админа</option>
+                <option value="remove">Удалить админа</option>
             </select>
-            <div id="admin-username-field">
-                <label for="admin-username">Username</label>
-                <input type="text" id="admin-username" placeholder="@username">
-            </div>
-            <div id="admin-id-field" class="hidden">
-                <label for="admin-id">Telegram ID</label>
-                <input type="number" id="admin-id" placeholder="123456789">
-            </div>
+            <label for="admin-user-id">ID пользователя</label>
+            <input type="number" id="admin-user-id" placeholder="123456789">
         </div>
 
         <button class="btn" onclick="sendData()">Отправить</button>
@@ -165,9 +158,6 @@
         const exportBlock = document.getElementById('export-block');
         const welcomeBlock = document.getElementById('welcome-block');
         const adminBlock = document.getElementById('admin-block');
-        const adminOperation = document.getElementById('admin-operation');
-        const adminUsernameField = document.getElementById('admin-username-field');
-        const adminIdField = document.getElementById('admin-id-field');
 
         function updateVisibility() {
             const action = actionSelect.value;
@@ -186,23 +176,11 @@
                 case 'import_excel': excelBlock.classList.remove('hidden'); break;
                 case 'export_pptx': exportBlock.classList.remove('hidden'); break;
                 case 'send_welcome': welcomeBlock.classList.remove('hidden'); break;
-                case 'manage_admin': adminBlock.classList.remove('hidden'); updateAdminFields(); break;
-            }
-        }
-
-        function updateAdminFields() {
-            const op = adminOperation.value;
-            if (op === 'add_by_id') {
-                adminUsernameField.classList.add('hidden');
-                adminIdField.classList.remove('hidden');
-            } else {
-                adminUsernameField.classList.remove('hidden');
-                adminIdField.classList.add('hidden');
+                case 'manage_admin': adminBlock.classList.remove('hidden'); break;
             }
         }
 
         actionSelect.addEventListener('change', updateVisibility);
-        adminOperation.addEventListener('change', updateAdminFields);
         updateVisibility();
 
         function sendData() {
@@ -215,25 +193,19 @@
                 data.params = params;
             } else if (action === 'add_question') {
                 const count = parseInt(document.getElementById('question-count').value);
-                const username = document.getElementById('question-username').value.trim();
-                if (!username) { alert('Укажите username'); return; }
-                data.params = JSON.stringify({ delta: count, username: username.replace('@', '') });
+                const userId = document.getElementById('question-user-id').value.trim();
+                if (!userId) { alert('Укажите ID пользователя'); return; }
+                data.params = JSON.stringify({ delta: count, user_id: parseInt(userId) });
             } else if (action === 'set_name') {
                 const fullname = document.getElementById('fullname').value.trim();
-                const username = document.getElementById('name-username').value.trim();
-                if (!fullname || !username) { alert('Заполните ФИО и username'); return; }
-                data.params = JSON.stringify({ full_name: fullname, username: username.replace('@', '') });
+                const userId = document.getElementById('name-user-id').value.trim();
+                if (!fullname || !userId) { alert('Заполните ФИО и ID пользователя'); return; }
+                data.params = JSON.stringify({ full_name: fullname, user_id: parseInt(userId) });
             } else if (action === 'manage_admin') {
-                const op = adminOperation.value;
-                if (op === 'add_by_id') {
-                    const id = document.getElementById('admin-id').value.trim();
-                    if (!id) { alert('Укажите ID'); return; }
-                    data.params = JSON.stringify({ operation: 'add_by_id', id: parseInt(id) });
-                } else {
-                    const username = document.getElementById('admin-username').value.trim();
-                    if (!username) { alert('Укажите username'); return; }
-                    data.params = JSON.stringify({ operation: op, username: username.replace('@', '') });
-                }
+                const operation = document.getElementById('admin-operation').value;
+                const userId = document.getElementById('admin-user-id').value.trim();
+                if (!userId) { alert('Укажите ID пользователя'); return; }
+                data.params = JSON.stringify({ operation: operation, user_id: parseInt(userId) });
             } else if (action === 'import_excel' || action === 'export_pptx' || action === 'send_welcome') {
                 data.params = '';
             }
