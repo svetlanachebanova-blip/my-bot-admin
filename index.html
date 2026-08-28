@@ -88,8 +88,8 @@
 
         <!-- Поля для опроса -->
         <div id="poll-block">
-            <label for="poll-params">Вопрос и варианты</label>
-            <textarea id="poll-params" rows="3" placeholder="Вопрос | Вариант1 | Вариант2 | ..."></textarea>
+            <label for="poll-params">Вопрос и варианты (разделитель ;)</label>
+            <textarea id="poll-params" rows="3" placeholder="Вопрос; Вариант1; Вариант2; ..."></textarea>
         </div>
 
         <!-- Поля для добавления вопросов -->
@@ -190,7 +190,7 @@
             if (action === 'create_poll') {
                 const params = document.getElementById('poll-params').value.trim();
                 if (!params) { alert('Введите вопрос и варианты'); return; }
-                data.params = params;
+                data.params = params; // бот разделит по ;
             } else if (action === 'add_question') {
                 const count = parseInt(document.getElementById('question-count').value);
                 const userId = document.getElementById('question-user-id').value.trim();
